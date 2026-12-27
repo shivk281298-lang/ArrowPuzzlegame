@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Arrow Puzzle</title>
+<style>
+:root{--sky:#70d8ff;--blue:#0754bf;--navy:#071b32;--yellow:#ffd735;--green:#18a64a}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100vh;height:100dvh;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--sky);color:#10233b}
+body{display:flex;flex-direction:column;touch-action:manipulation}
+.ad-slot{height:24dvh;min-height:90px;max-height:200px;flex-shrink:0;padding:8px 10px 4px;background:#70d8ff;display:flex;align-items:stretch}
+.ad-box{width:100%;height:100%;border-radius:14px;background:linear-gradient(115deg,#073caa,#1739dd 65%,#6124d8);overflow:hidden;position:relative}
+.game-area{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 12px 10px;gap:10px}
+.topbar{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.level-box,.title-box,.round-btn{background:#0754bf;color:white;border:2px solid #bceaff;border-radius:13px;box-shadow:0 3px 0 #073b8a}
+.level-box{padding:6px 10px;text-align:center;min-width:68px;font-weight:800;font-size:12px;line-height:1.15}
+.level-box strong{display:block;color:#ffe33d;font-size:19px;letter-spacing:0.5px;margin-top:2px}
+.level-box.is-last{background:#b71c1c;border-color:#ffdf35;box-shadow:0 3px 0 #7a1010}
+.level-box.is-last strong{color:#ffdf35;font-size:17px}
+.title-box{flex:1;text-align:center;padding:6px 6px;font-weight:900;font-size:clamp(16px,4.5vw,23px);line-height:1.1}
+.title-box small{display:block;color:#ffe33d;font-size:11px;margin-top:3px;font-weight:700}
+.round-btn{width:42px;height:42px;border-radius:50%;font-size:21px;font-weight:900;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.board-wrap{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px 0}
+.board{width:280px;height:280px;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);gap:3px;padding:7px;background:#071b32;border:3px solid #0a2b4b;border-radius:14px;box-shadow:0 4px 0 #063b70;touch-action:manipulation;flex-shrink:0}
+.board.dense{gap:2px;padding:5px}
+.cell{background:#9ce5ff;border-radius:5px;display:grid;place-items:center;position:relative;min-width:0;min-height:0}
+.board.dense .cell{border-radius:3px}
+.arrow{width:100%;height:100%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;border-radius:5px;padding:4px;transition:transform 0.08s ease}
+.board.dense .arrow{padding:2px;border-radius:3px}
+.arrow svg{width:86%;height:86%;overflow:visible}
+.arrow path{fill:#050b12;stroke:#050b12;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.arrow:active{background:#5dc5f4}
+.arrow:focus-visible{outline:3px solid #ffdc37}
+.cell.blocked{background:#ff9b9b;animation:shake 0.24s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.empty{background:#8bdfff}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0;padding:2px 4px;min-height:52px}
+.status{font-size:13px;font-weight:800;text-align:center;flex:1;color:#07345e;line-height:1.25}
+.control-btn{width:52px;height:48px;border-radius:50%;border:3px solid white;background:#0754bf;color:white;font-size:23px;font-weight:900;box-shadow:0 3px 0 #073b8a;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
+.control-btn.hint{background:#1b9b45;box-shadow:0 3px 0 #12652d}
+.message{position:fixed;inset:0;background:#00152bcc;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+.modal{background:#eafaff;border:4px solid #0754bf;border-radius:20px;padding:22px;text-align:center;width:min(330px,95%);box-shadow:0 8px 0 #052f69}
+.modal h2{margin:0 0 8px;color:#0754bf}
+.modal p{margin:0 0 16px}
+.modal button{border:0;border-radius:25px;padding:12px 22px;background:#0754bf;color:white;font-weight:900;font-size:16px;cursor:pointer}
+@media(max-height:650px){.ad-slot{height:20dvh;min-height:76px}.game-area{gap:6px;padding:4px 10px 8px}.controls{min-height:46px}.control-btn{width:48px;height:44px;font-size:20px}}
+</style>
+</head>
+<body>
+<section class="ad-slot" aria-label="Advertisement area">
+  <div class="ad-box" id="adSlot">
+    <!-- Insert your ad code here -->
+  </div>
+</section>
+<main class="game-area">
+  <header class="topbar">
+    <div class="level-box" id="levelBox">LEVEL<strong id="levelText">1</strong></div>
+    <div class="title-box">ARROW PUZZLE<small>Tap arrows to clear the board</small></div>
+    <button class="round-btn" id="restart" aria-label="Restart level">↻</button>
+    <button class="round-btn" id="pause" aria-label="Pause">Ⅱ</button>
+  </header>
+  <div class="board-wrap" id="boardWrap">
+    <div class="board" id="board" aria-label="Arrow puzzle board"></div>
+  </div>
+  <footer class="controls">
+    <button class="control-btn" id="undo" aria-label="Undo">↶</button>
+    <div class="status" id="status">Clear every arrow to win!</div>
+    <button class="control-btn hint" id="hint" aria-label="Hint">💡</button>
+  </footer>
+</main>
+<div class="message" id="modal">
+ <div class="modal"><h2 id="modalTitle">Level Complete!</h2><p id="modalText">Great job!</p><button id="modalBtn">Next Level</button></div>
+</div>
+<script>
+const MAX_LEVEL=50;
+const boardWrap=document.getElementById('boardWrap'),boardEl=document.getElementById('board'),levelBox=document.getElementById('levelBox'),levelText=document.getElementById('levelText'),statusEl=document.getElementById('status');
+const modal=document.getElementById('modal'),modalTitle=document.getElementById('modalTitle'),modalText=document.getElementById('modalText'),modalBtn=document.getElementById('modalBtn');
+const pauseBtn=document.getElementById('pause');
+const dirs=[{d:'↑',dx:0,dy:-1},{d:'→',dx:1,dy:0},{d:'↓',dx:0,dy:1},{d:'←',dx:-1,dy:0}];
+let level=1,n=3,arrows=[],history=[],paused=false;
+
+function fitBoard(){
+ const w=boardWrap.clientWidth;
+ const h=boardWrap.clientHeight;
+ const size=Math.max(180,Math.floor(Math.min(w,h)-4));
+ boardEl.style.width=size+'px';
+ boardEl.style.height=size+'px';
+}
+window.addEventListener('resize',fitBoard);
+window.addEventListener('orientationchange',()=>setTimeout(fitBoard,120));
+
+function createRng(seed){
+ let s=seed>>>0;
+ return function(){
+  s=(s+0x6D2B79F5)>>>0;
+  let t=Math.imul(s^(s>>>15),1|s);
+  t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296;
+ };
+}
+
+function boardSize(l){
+ if(l<=2)return 3;
+ if(l<=4)return 4;
+ if(l<=7)return 5;
+ if(l<=15)return 6;
+ if(l<=28)return 7;
+ if(l<=40)return 8;
+ return 9;
+}
+
+function generateCandidate(size,seed,hardMode){
+ const rand=createRng(seed);
+ const placed=Array.from({length:size},()=>Array(size).fill(false));
+ const list=[];
+
+ function checkRay(x,y,dx,dy){
+  let nx=x+dx,ny=y+dy,emptyAhead=0;
+  while(nx>=0&&nx<size&&ny>=0&&ny<size){
+   if(placed[ny][nx])return{ok:false,emptyAhead:0};
+   emptyAhead++;
+   nx+=dx;ny+=dy;
+  }
+  return{ok:true,emptyAhead};
+ }
+
+ function placeCell(x,y){
+  const valid=[];
+  for(const d of dirs){
+   const res=checkRay(x,y,d.dx,d.dy);
+   if(res.ok){
+    const weight=hardMode?(res.emptyAhead===0?0.05:(res.emptyAhead*res.emptyAhead)*5):(1+res.emptyAhead*2);
+    valid.push({d,weight});
+   }
+  }
+  const totalW=valid.reduce((sum,v)=>sum+v.weight,0);
+  let r=rand()*totalW,chosen=valid[valid.length-1].d;
+  for(const v of valid){
+   r-=v.weight;
+   if(r<=0){chosen=v.d;break;}
+  }
+  placed[y][x]=true;
+  list.push({id:list.length,x,y,dir:chosen.d,dx:chosen.dx,dy:chosen.dy,active:true});
+ }
+
+ const cx=Math.floor(size/2),cy=Math.floor(size/2);
+ let minX=cx,maxX=cx,minY=cy,maxY=cy;
+ placeCell(cx,cy);
+
+ while(minX>0||maxX<size-1||minY>0||maxY<size-1){
+  const sides=[];
+  if(minY>0)sides.push('top');
+  if(maxY<size-1)sides.push('bottom');
+  if(minX>0)sides.push('left');
+  if(maxX<size-1)sides.push('right');
+  const side=sides[Math.floor(rand()*sides.length)];
+
+  const strip=[];
+  if(side==='top'){minY--;for(let x=minX;x<=maxX;x++)strip.push([x,minY]);}
+  else if(side==='bottom'){maxY++;for(let x=minX;x<=maxX;x++)strip.push([x,maxY]);}
+  else if(side==='left'){minX--;for(let y=minY;y<=maxY;y++)strip.push([minX,y]);}
+  else{maxX++;for(let y=minY;y<=maxY;y++)strip.push([maxX,y]);}
+
+  for(let i=strip.length-1;i>0;i--){
+   const j=Math.floor(rand()*(i+1));
+   [strip[i],strip[j]]=[strip[j],strip[i]];
+  }
+  for(const [x,y] of strip)placeCell(x,y);
+ }
+ return list;
+}
+
+function countInitialFree(size,list){
+ let free=0;
+ for(const a of list){
+  let x=a.x+a.dx,y=a.y+a.dy,clear=true;
+  while(x>=0&&x<size&&y>=0&&y<size){
+   clear=false;break;
+  }
+  if(clear)free++;
+ }
+ return free;
+}
+
+function buildLevel(l){
+ n=boardSize(l);
+ paused=false;
+ pauseBtn.textContent='Ⅱ';
+ const hardMode=l>5;
+ const tries=hardMode?25:1;
+ let best=null,minFree=Infinity;
+
+ for(let t=0;t<tries;t++){
+  const cand=generateCandidate(n,l*7919+t*1013+37,hardMode);
+  const free=countInitialFree(n,cand);
+  if(free<minFree){
+   minFree=free;
+   best=cand;
+  }
+ }
+
+ arrows=best;
+ history=[];
+ render();
+ fitBoard();
+
+ if(l===MAX_LEVEL){
+  levelText.textContent='LAST';
+  levelBox.classList.add('is-last');
+  statusEl.textContent=`Final Level! ${arrows.length} arrows left`;
+ }else{
+  levelText.textContent=String(l);
+  levelBox.classList.remove('is-last');
+  statusEl.textContent=`${arrows.length} arrows left`;
+ }
+}
+
+function rayClear(a){
+ let x=a.x+a.dx,y=a.y+a.dy;
+ while(x>=0&&x<n&&y>=0&&y<n){
+  if(arrows.some(b=>b.active&&b.id!==a.id&&b.x===x&&b.y===y))return false;
+  x+=a.dx;y+=a.dy;
+ }
+ return true;
+}
+
+function render(){
+ boardEl.style.setProperty('--n',n);
+ boardEl.classList.toggle('dense',n>=8);
+ boardEl.innerHTML='';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  let cell=document.createElement('div');cell.className='cell empty';
+  let a=arrows.find(v=>v.active&&v.x===x&&v.y===y);
+  if(a){let b=document.createElement('button');b.className='arrow';b.innerHTML=arrowSvg(a.dx,a.dy);b.setAttribute('aria-label','Remove arrow '+a.dir);b.onclick=()=>tapArrow(a.id);cell.appendChild(b)}
+  boardEl.appendChild(cell);
+ }
+}
+
+function arrowSvg(dx,dy){
+ let points;
+ if(dx===1) points='M10 38 H55 V20 L90 50 L55 80 V62 H10 Z';
+ else if(dx===-1) points='M90 38 H45 V20 L10 50 L45 80 V62 H90 Z';
+ else if(dy===1) points='M38 10 V55 H20 L50 90 L80 55 H62 V10 Z';
+ else points='M38 90 V45 H20 L50 10 L80 45 H62 V90 Z';
+ return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${points}"/></svg>`;
+}
+
+function tapArrow(id){
+ if(paused)return;
+ let a=arrows.find(v=>v.id===id&&v.active);if(!a)return;
+ if(!rayClear(a)){
+  statusEl.textContent='Blocked! Clear the arrows in its way first.';
+  let el=boardEl.children[a.y*n+a.x];
+  if(el){el.classList.remove('blocked');void el.offsetWidth;el.classList.add('blocked');setTimeout(()=>el.classList.remove('blocked'),280);}
+  return;
+ }
+ history.push(arrows.map(v=>({...v})));a.active=false;render();
+ let left=arrows.filter(v=>v.active).length;statusEl.textContent=`${left} arrows left`;
+ if(left===0){
+  const isFinal=level===MAX_LEVEL;
+  modalTitle.textContent=isFinal?'You Completed the Game!':'Level Complete!';
+  modalText.textContent=isFinal?'Amazing! You cleared the final level of Arrow Puzzle.':'Ready for the next puzzle?';
+  modalBtn.textContent=isFinal?'Play Again':'Next Level';
+  modal.style.display='flex';
+ }
+}
+
+function nextLevel(){modal.style.display='none';if(level>=MAX_LEVEL)level=1;else level++;buildLevel(level)}
+function restart(){buildLevel(level);statusEl.textContent='Level restarted'}
+document.getElementById('restart').onclick=restart;
+pauseBtn.onclick=()=>{paused=!paused;pauseBtn.textContent=paused?'▶':'Ⅱ';statusEl.textContent=paused?'Paused — tap play to resume':'Game resumed'};
+document.getElementById('undo').onclick=()=>{if(paused)return;if(history.length){arrows=history.pop();render();statusEl.textContent='Move undone'}else statusEl.textContent='No move to undo yet'};
+document.getElementById('hint').onclick=()=>{if(paused)return;let a=arrows.find(v=>v.active&&rayClear(v));if(!a){statusEl.textContent='Try clearing an arrow that points toward an open edge.';return}let el=[...boardEl.children][a.y*n+a.x];el.style.outline='4px solid #ffd735';setTimeout(()=>el.style.outline='',900);statusEl.textContent='Hint: try the glowing arrow';};
+modalBtn.onclick=nextLevel;
+buildLevel(1);
+requestAnimationFrame(fitBoard);
+</script>
+</body>
+</html>
